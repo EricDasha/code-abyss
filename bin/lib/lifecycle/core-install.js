@@ -25,15 +25,16 @@ const { writeInjectArtifact, stripInjectArtifact, INJECT_REL_PATH } = require('.
 function createInstallCore(deps) {
   const {
     HOME, PKG_ROOT, VERSION,
-    getClaudeCoreFiles, getCodexCoreFiles, getGeminiCoreFiles, getOpenClawCoreFiles,
+    getClaudeCoreFiles, getCodexCoreFiles, getGeminiCoreFiles, getOpenClawCoreFiles, getOpenCodeCoreFiles,
     cleanupLegacyCodexRuntime, resolveOpenClawRuntime,
     installGstackClaudePack, installGstackCodexPack, installGstackGeminiPack,
-    renderGeminiContext, renderCodexAgents, readPersonaContent,
+    renderGeminiContext, renderCodexAgents, renderOpenCodeAgents, readPersonaContent,
+    buildOpenCodeAgentFile, setOpenCodeDefaultAgent,
     collectInvocableSkills,
     resolveManagedRootDir, backupManagedPathIfExists, pruneLegacyCodexSettings,
     pushManifestEntry, pushPackReport, resolveEffectivePackSource,
-    generateCommandContent, generateGeminiCommandContent,
-    CLAUDE_COMMAND_TARGET, GEMINI_COMMAND_TARGET,
+    generateCommandContent, generateGeminiCommandContent, generateOpenCodeCommandContent,
+    CLAUDE_COMMAND_TARGET, GEMINI_COMMAND_TARGET, OPENCODE_COMMAND_TARGET,
     rmSafe, copyRecursive, shouldSkip,
     step, ok, warn, info, fail, c,
   } = deps;
@@ -133,6 +134,41 @@ function createInstallCore(deps) {
     return totalFiles;
   }
 
+  function installGeneratedOpenCodeCommands(skillsSrcDir, targetDir, backupDir, manifest) {
+    const skills = collectInvocableSkills(skillsSrcDir);
+    if (skills.length === 0) return 0;
+    const rootName = manifest.target || 'opencode';
+
+    const installDir = path.join(targetDir, OPENCODE_COMMAND_TARGET.dir);
+    fs.mkdirSync(installDir, { recursive: true });
+    let totalFiles = 0;
+
+    skills.forEach((skill) => {
+      const names = [skill.name, ...(skill.aliases || [])];
+      names.forEach((cmdName) => {
+        const fileName = `${cmdName}.md`;
+        const destFile = path.join(installDir, fileName);
+        const relFile = path.posix.join(OPENCODE_COMMAND_TARGET.dir, fileName);
+
+        if (fs.existsSync(destFile)) {
+          const backupSubdir = path.join(backupDir, rootName, OPENCODE_COMMAND_TARGET.dir);
+          fs.mkdirSync(backupSubdir, { recursive: true });
+          fs.copyFileSync(destFile, path.join(backupSubdir, fileName));
+          pushManifestEntry(manifest.backups, rootName, relFile);
+          info(`备份: ${c.d(relFile)}`);
+        }
+
+        const content = generateOpenCodeCommandContent(skill, skill.relPath, skill.runtimeType);
+        fs.writeFileSync(destFile, content);
+        pushManifestEntry(manifest.installed, rootName, relFile);
+        totalFiles++;
+      });
+    });
+
+    ok(`${OPENCODE_COMMAND_TARGET.dir}/ ${c.d(`(自动生成 ${totalFiles} 个 ${OPENCODE_COMMAND_TARGET.label})`)}`);
+    return totalFiles;
+  }
+
   function installGeminiContext(targetDir, backupDir, manifest, selectedStyle) {
     const relPath = 'GEMINI.md';
     backupManagedPathIfExists('gemini', 'gemini', backupDir, relPath, manifest);
@@ -225,7 +261,9 @@ function createInstallCore(deps) {
         ? getGeminiCoreFiles()
         : tgt === 'openclaw'
           ? getOpenClawCoreFiles()
-          : getClaudeCoreFiles();
+          : tgt === 'opencode'
+            ? getOpenCodeCoreFiles()
+            : getClaudeCoreFiles();
 
     const manifest = {
       manifest_version: 2, version: VERSION, target: tgt,
@@ -355,6 +393,18 @@ function createInstallCore(deps) {
           status: sourceMode === 'disabled' ? 'disabled' : 'skipped',
           source: sourceMode,
           reason: sourceMode === 'disabled' ? 'source-disabled' : `optional-policy-${packPlan.optionalPolicy || 'auto'}`,
+        });
+      }
+    } else if (tgt === 'opencode') {
+      const skillsSrc = path.join(PKG_ROOT, 'skills');
+      installGeneratedOpenCodeCommands(skillsSrc, targetDir, backupDir, manifest);
+      // gstack 尚无 opencode host 支持：声明了也如实报 skipped，不假装装过
+      if (packPlan.selected.includes('gstack') || packPlan.required.includes('gstack') || packPlan.optional.includes('gstack')) {
+        pushPackReport(manifest, {
+          pack: 'gstack', host: 'opencode',
+          status: 'skipped',
+          source: (packPlan.sources && packPlan.sources.gstack) || 'pinned',
+          reason: 'no-opencode-host-support',
         });
       }
     } else if (tgt === 'codex') {
@@ -499,6 +549,15 @@ function createInstallCore(deps) {
       stripInjectArtifact(targetDir);
       writeInjectArtifact(targetDir, { targetName: 'codex', info });
       pushManifestEntry(manifest.installed, 'codex', INJECT_REL_PATH);
+    } else if (tgt === 'opencode') {
+      // OpenCode config: surgical default_agent write only — no template merge,
+      // opencode.json 不进 manifest.installed/backups（用户 provider/apiKey 等编辑
+      // 在卸载时经 manifest.default_agent 外科还原，文件本身永不被删/被旧备份覆盖）。
+      if (selectedPersona) {
+        const result = setOpenCodeDefaultAgent({ targetDir, personaSlug: selectedPersona.slug });
+        manifest.default_agent = result;
+        ok(`default_agent = ${c.mag(selectedPersona.slug)}`);
+      }
     } else {
       pruneLegacyCodexSettings(tgt, backupDir, manifest);
     }
@@ -525,6 +584,17 @@ function createInstallCore(deps) {
         pushManifestEntry(manifest.installed, 'codex', 'instruction.md');
         ok(`人格（心）→ ${c.mag(selectedPersona.label)} (${selectedPersona.slug})`);
         ok(`风格（口）→ ${c.mag(selectedStyle.label)} → ~/.codex/instruction.md`);
+      } else if (tgt === 'opencode') {
+        const agentDir = path.join(targetDir, 'agent');
+        fs.mkdirSync(agentDir, { recursive: true });
+        const agentRel = `agent/${selectedPersona.slug}.md`;
+        const agentPath = path.join(targetDir, agentRel);
+        backupBeforeReplace('opencode', agentRel, agentPath, agentRel);
+        const guidance = renderOpenCodeAgents(PKG_ROOT, selectedStyle.slug, selectedPersona.slug);
+        fs.writeFileSync(agentPath, buildOpenCodeAgentFile(selectedPersona, selectedStyle, guidance));
+        pushManifestEntry(manifest.installed, 'opencode', agentRel);
+        ok(`人格（心）→ ${c.mag(selectedPersona.label)} (${selectedPersona.slug})`);
+        ok(`风格（口）→ ${c.mag(selectedStyle.label)} → agent/${selectedPersona.slug}.md`);
       }
     }
 
@@ -553,6 +623,7 @@ function createInstallCore(deps) {
     installGeneratedArtifacts,
     installGeneratedCommands,
     installGeneratedGeminiCommands,
+    installGeneratedOpenCodeCommands,
     installGeminiContext,
   };
 }

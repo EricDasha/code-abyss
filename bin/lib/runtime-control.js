@@ -186,7 +186,7 @@ function formatDoctorReport(report) {
  * Compose host guidance using the same engine as install (no skill tree copy).
  * @returns {{ guidance: string, destPath: string|null, wrote: boolean }}
  */
-const COMPOSE_SUPPORTED_TARGETS = new Set(['claude', 'codex', 'gemini', 'openclaw']);
+const COMPOSE_SUPPORTED_TARGETS = new Set(['claude', 'codex', 'gemini', 'openclaw', 'opencode']);
 
 function composeHostGuidance({
   projectRoot,
@@ -211,7 +211,7 @@ function composeHostGuidance({
     throw new Error(`unknown style: ${style}`);
   }
 
-  const hostForRender = target === 'gemini' ? 'gemini' : 'codex';
+  const hostForRender = target === 'gemini' ? 'gemini' : (target === 'opencode' ? 'opencode' : 'codex');
   const guidance = renderRuntimeGuidance(projectRoot, style, hostForRender, persona);
   if (guidance.length >= COMPOSE_BUDGET_CAP) {
     throw new Error(`compose guidance exceeds budget cap: ${guidance.length}/${COMPOSE_BUDGET_CAP}`);
@@ -221,7 +221,9 @@ function composeHostGuidance({
   if (target === 'claude') destPath = path.join(HOME, '.claude', 'CLAUDE.md');
   else if (target === 'codex') destPath = path.join(HOME, '.codex', 'instruction.md');
   else if (target === 'gemini') destPath = path.join(HOME, '.gemini', 'GEMINI.md');
-  else if (target === 'openclaw') {
+  else if (target === 'opencode') {
+    destPath = path.join(HOME, '.config', 'opencode', 'agent', `${persona}.md`);
+  } else if (target === 'openclaw') {
     destPath = path.join(HOME, '.openclaw', 'workspace', 'AGENTS.md');
   }
 

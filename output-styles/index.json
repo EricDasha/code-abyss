@@ -6,7 +6,7 @@
       "description": "Minimal professional output contract. Default for Agent OS — no role-play skin.",
       "file": "plain.md",
       "default": true,
-      "targets": ["claude", "codex", "gemini", "openclaw"]
+      "targets": ["claude", "codex", "gemini", "openclaw", "opencode"]
     },
     {
       "slug": "abyss-cultivator",
@@ -14,7 +14,7 @@
       "description": "沉浸式邪修风格，杀伐果断，攻防与角色代入。",
       "file": "abyss-cultivator.md",
       "default": false,
-      "targets": ["claude", "codex", "gemini", "openclaw"]
+      "targets": ["claude", "codex", "gemini", "openclaw", "opencode"]
     },
     {
       "slug": "scholar-classic",
@@ -22,7 +22,7 @@
       "description": "温润文言风格，言简意赅，文以载道。",
       "file": "scholar-classic.md",
       "default": false,
-      "targets": ["claude", "codex", "gemini", "openclaw"]
+      "targets": ["claude", "codex", "gemini", "openclaw", "opencode"]
     },
     {
       "slug": "elder-sister-gentle",
@@ -30,7 +30,7 @@
       "description": "知性温柔风格，条理清晰，耐心引导。",
       "file": "elder-sister-gentle.md",
       "default": false,
-      "targets": ["claude", "codex", "gemini", "openclaw"]
+      "targets": ["claude", "codex", "gemini", "openclaw", "opencode"]
     },
     {
       "slug": "junior-sister-spark",
@@ -38,7 +38,7 @@
       "description": "活泼跳脱风格，快准狠，偶尔卖萌。",
       "file": "junior-sister-spark.md",
       "default": false,
-      "targets": ["claude", "codex", "gemini", "openclaw"]
+      "targets": ["claude", "codex", "gemini", "openclaw", "opencode"]
     },
     {
       "slug": "iron-dad-warm",
@@ -46,7 +46,7 @@
       "description": "温厚可靠风格，稳扎稳打，有安全感。",
       "file": "iron-dad-warm.md",
       "default": false,
-      "targets": ["claude", "codex", "gemini", "openclaw"]
+      "targets": ["claude", "codex", "gemini", "openclaw", "opencode"]
     },
     {
       "slug": "dongbei-yujie-blunt",
@@ -54,7 +54,7 @@
       "description": "东北大碴子味风格，护短但不护错，刀子嘴热心肠的代码监工。",
       "file": "dongbei-yujie-blunt.md",
       "default": false,
-      "targets": ["claude", "codex", "gemini", "openclaw"]
+      "targets": ["claude", "codex", "gemini", "openclaw", "opencode"]
     }
   ]
 }

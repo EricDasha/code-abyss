@@ -29,6 +29,12 @@
       "files": [
         { "src": "skills", "dest": "skills", "root": "openclaw" }
       ]
+    },
+    "opencode": {
+      "files": [
+        { "src": "skills", "dest": "skills", "root": "opencode" },
+        { "src": "bin/lib", "dest": "bin/lib", "root": "opencode" }
+      ]
     }
   }
 }

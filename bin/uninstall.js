@@ -35,6 +35,7 @@ const MANAGED_ROOTS = {
   agents: '.agents',
   gemini: '.gemini',
   openclaw: '.openclaw',
+  opencode: '.config/opencode',
 };
 
 // idempotent: manifest 不存在时友好返回
@@ -91,6 +92,28 @@ function pruneEmptyParents(dirPath, stopAt) {
 }
 
 console.log(`\n🗑️  卸载 Code Abyss v${manifest.version}...\n`);
+
+// OpenCode：opencode.json 不在 installed/backups 清单里（安装只手术写 default_agent），
+// 卸载对称地只还原该键；用户后续的 provider/apiKey 等编辑全程无损。
+if (manifest.target === 'opencode' && manifest.default_agent && manifest.default_agent.value) {
+  const record = manifest.default_agent;
+  const cfgPath = path.join(targetDir, 'opencode.json');
+  if (fs.existsSync(cfgPath)) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      if (cfg.default_agent === record.value) {
+        if (record.prev == null) delete cfg.default_agent;
+        else cfg.default_agent = record.prev;
+        fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + '\n');
+        console.log(`✅ 还原 default_agent → ${JSON.stringify(record.prev)}`);
+      } else {
+        console.log('ℹ️  default_agent 已被手动改动，保持现状');
+      }
+    } catch (e) {
+      console.log(`ℹ️  opencode.json 处理失败: ${e.message}`);
+    }
+  }
+}
 
 (manifest.installed || []).forEach(entry => {
   const p = resolveEntryPath(entry);

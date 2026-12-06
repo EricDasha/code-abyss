@@ -73,7 +73,7 @@ curl -fsSL https://raw.githubusercontent.com/telagod/abyss/main/install.sh | bas
 abyss attach claude                               # 最后接上代码图 hook（幂等）
 ```
 
-`-t claude` 换成 `codex` / `gemini` / `openclaw` 即装其他平台。对于 openclaw/pi/hermes（abyss CLI 不接管的 hook 面），用 `npx code-abyss -t openclaw --with-hooks` 触发内置的 `install-hooks.sh`。或作为 Claude Code 插件安装：
+`-t claude` 换成 `codex` / `gemini` / `openclaw` / `opencode` 即装其他平台。对于 openclaw/pi/hermes（abyss CLI 不接管的 hook 面），用 `npx code-abyss -t openclaw --with-hooks` 触发内置的 `install-hooks.sh`。或作为 Claude Code 插件安装：
 
 ```bash
 claude plugin install code-abyss
@@ -307,6 +307,7 @@ node skills/generating-docs/scripts/doc_generator.js <path>
 | <img src="https://img.shields.io/badge/-Codex_CLI-9b8cff?style=flat-square" alt="Codex"> | `npx code-abyss -t codex -y` | `instruction.md` + 技能 + config.toml |
 | <img src="https://img.shields.io/badge/-Gemini_CLI-9b8cff?style=flat-square" alt="Gemini"> | `npx code-abyss -t gemini -y` | `GEMINI.md` + 技能 + 命令 |
 | <img src="https://img.shields.io/badge/-OpenClaw-9b8cff?style=flat-square" alt="OpenClaw"> | `npx code-abyss -t openclaw -y` | 技能 + 工作区 `AGENTS.md` / `SOUL.md` |
+| <img src="https://img.shields.io/badge/-OpenCode-9b8cff?style=flat-square" alt="OpenCode"> | `npx code-abyss -t opencode -y` | `agent/<persona>.md` + 技能 + 命令 + `opencode.json`（仅外科写入 `default_agent`） |
 
 ```bash
 npx code-abyss                      # 交互式 — 选目标、选人格、选风格

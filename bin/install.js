@@ -45,6 +45,7 @@ const {
   readPersonaContent,
   renderCodexAgents,
   renderGeminiContext,
+  renderOpenCodeAgents,
 } = require(path.join(__dirname, 'lib', 'style-registry.js'));
 const { detectCcstatusline, installCcstatusline } = require(path.join(__dirname, 'optional', 'ccstatusline', 'index.js'));
 const { installGstackClaudePack } = require(path.join(__dirname, 'lib', 'gstack-claude.js'));
@@ -75,6 +76,12 @@ const {
   detectOpenClawEnvironment: detectOpenClawEnvironmentImpl,
   postOpenClaw: postOpenClawFlow,
 } = require(path.join(__dirname, 'adapters', 'openclaw.js'));
+const {
+  getOpenCodeCoreFiles,
+  buildOpenCodeAgentFile,
+  setOpenCodeDefaultAgent,
+  postOpenCode: postOpenCodeFlow,
+} = require(path.join(__dirname, 'adapters', 'opencode.js'));
 
 // ── UI ──
 const { c, stripAnsi, cell } = require(path.join(__dirname, 'lib', 'ui', 'ansi.js'));
@@ -92,8 +99,10 @@ const { runUninstall: runUninstallImpl } = require(path.join(__dirname, 'lib', '
 const {
   CLAUDE_COMMAND_TARGET,
   GEMINI_COMMAND_TARGET,
+  OPENCODE_COMMAND_TARGET,
   generateCommandContent,
   generateGeminiCommandContent,
+  generateOpenCodeCommandContent,
 } = require(path.join(__dirname, 'lib', 'lifecycle', 'command-generation.js'));
 const {
   normalizeManifestEntry,
@@ -120,18 +129,20 @@ const {
   installGeneratedArtifacts,
   installGeneratedCommands,
   installGeneratedGeminiCommands,
+  installGeneratedOpenCodeCommands,
   installGeminiContext,
 } = createInstallCore({
   HOME, PKG_ROOT, VERSION,
-  getClaudeCoreFiles, getCodexCoreFiles, getGeminiCoreFiles, getOpenClawCoreFiles,
+  getClaudeCoreFiles, getCodexCoreFiles, getGeminiCoreFiles, getOpenClawCoreFiles, getOpenCodeCoreFiles,
   cleanupLegacyCodexRuntime, resolveOpenClawRuntime,
   installGstackClaudePack, installGstackCodexPack, installGstackGeminiPack,
-  renderGeminiContext, renderCodexAgents, readPersonaContent,
+  renderGeminiContext, renderCodexAgents, renderOpenCodeAgents, readPersonaContent,
+  buildOpenCodeAgentFile, setOpenCodeDefaultAgent,
   collectInvocableSkills,
   resolveManagedRootDir, backupManagedPathIfExists, pruneLegacyCodexSettings,
   pushManifestEntry, pushPackReport, resolveEffectivePackSource,
-  generateCommandContent, generateGeminiCommandContent,
-  CLAUDE_COMMAND_TARGET, GEMINI_COMMAND_TARGET,
+  generateCommandContent, generateGeminiCommandContent, generateOpenCodeCommandContent,
+  CLAUDE_COMMAND_TARGET, GEMINI_COMMAND_TARGET, OPENCODE_COMMAND_TARGET,
   rmSafe, copyRecursive, shouldSkip,
   step, ok, warn, info, fail, c,
 });
@@ -176,6 +187,7 @@ async function installTargetFlow(targetName, installOptions = {}) {
   if (targetName === 'claude') await postClaude(ctx);
   else if (targetName === 'codex') await postCodex(ctx);
   else if (targetName === 'gemini') await postGemini(ctx);
+  else if (targetName === 'opencode') await postOpenCode(ctx);
   else await postOpenClaw(ctx);
   maybeSpawnInstallHooks(targetName);
   maybeInstallEnforcement(targetName, ctx);
@@ -435,6 +447,17 @@ async function postOpenClaw(ctx) {
     info,
     c,
     detected: detectOpenClawEnvironment(),
+  });
+}
+
+async function postOpenCode(ctx) {
+  await postOpenCodeFlow({
+    ctx,
+    step,
+    ok,
+    warn,
+    info,
+    c,
   });
 }
 

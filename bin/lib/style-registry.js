@@ -380,6 +380,10 @@ function renderGeminiContext(projectRoot, styleSlug, personaSlug = null) {
   return renderRuntimeGuidance(projectRoot, styleSlug, 'gemini', personaSlug);
 }
 
+function renderOpenCodeAgents(projectRoot, styleSlug, personaSlug = null) {
+  return renderRuntimeGuidance(projectRoot, styleSlug, 'opencode', personaSlug);
+}
+
 module.exports = {
   listStyles,
   getDefaultStyle,
@@ -392,6 +396,7 @@ module.exports = {
   loadRenderablePersona,
   renderCodexAgents,
   renderGeminiContext,
+  renderOpenCodeAgents,
   renderRuntimeGuidance,
   clearStyleCache,
   applyPersonaVars,

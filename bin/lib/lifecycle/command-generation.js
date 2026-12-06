@@ -16,6 +16,12 @@ const GEMINI_COMMAND_TARGET = {
   skillRoot: '~/.gemini/skills',
 };
 
+const OPENCODE_COMMAND_TARGET = {
+  dir: 'commands',
+  label: 'OpenCode 斜杠命令',
+  skillRoot: '~/.config/opencode/skills',
+};
+
 function getSkillPath(skillRoot, skillRelPath) {
   const normalizedRelPath = skillRelPath
     ? String(skillRelPath).split(path.sep).join('/')
@@ -138,9 +144,51 @@ function generateGeminiCommandContent(meta, skillRelPath, runtimeType = 'knowled
   ].join('\n');
 }
 
+// ── OpenCode commands/<skill>.md ──
+// opencode 从文件名派生命令名，frontmatter 只放 description（可选字段）；
+// 主体沿用 claude 语义：知识型 → 读技能文档；脚本型 → run_skill.js 一气呵成。
+// $ARGUMENTS 由 opencode 替换为用户在命令后输入的全部参数。
+
+function buildOpenCodeCommandSpec(skill) {
+  const runtimeType = skill.runtimeType || 'knowledge';
+  return {
+    name: skill.name,
+    description: skill.description || '',
+    relPath: skill.relPath,
+    runtimeType,
+    scriptRunner: `node ${OPENCODE_COMMAND_TARGET.skillRoot}/run_skill.js ${skill.name} $ARGUMENTS`,
+    skillPath: getSkillPath(OPENCODE_COMMAND_TARGET.skillRoot, skill.relPath),
+  };
+}
+
+function buildOpenCodeBody(spec) {
+  const lines = [];
+  if (spec.runtimeType === 'scripted') {
+    lines.push('以下所有步骤一气呵成，不要在步骤间停顿等待用户输入：', '');
+    lines.push(`1. 读取规范：${spec.skillPath}`);
+    lines.push(`2. 执行命令：\`${spec.scriptRunner}\``);
+    lines.push('3. 按规范分析输出，完成后续动作', '');
+    lines.push('全程不要停顿，不要询问是否继续。');
+    return lines;
+  }
+
+  lines.push('读取以下技能文档，根据内容为用户提供专业指导：', '');
+  lines.push('```', spec.skillPath, '```');
+  return lines;
+}
+
+function generateOpenCodeCommandContent(meta, skillRelPath, runtimeType = 'knowledge') {
+  const skill = normalizeGeneratedSkill(meta, skillRelPath, runtimeType);
+  const spec = buildOpenCodeCommandSpec(skill);
+  const desc = (spec.description || '').replace(/"/g, '\\"');
+  const lines = ['---', `description: "${desc}"`, '---', ''];
+  return [...lines, ...buildOpenCodeBody(spec), ''].join('\n');
+}
+
 module.exports = {
   CLAUDE_COMMAND_TARGET,
   GEMINI_COMMAND_TARGET,
+  OPENCODE_COMMAND_TARGET,
   getSkillPath,
   buildCommandFrontmatter,
   buildClaudeCommandSpec,
@@ -151,4 +199,7 @@ module.exports = {
   escapeTomlMultiline,
   buildGeminiPromptBody,
   generateGeminiCommandContent,
+  buildOpenCodeCommandSpec,
+  buildOpenCodeBody,
+  generateOpenCodeCommandContent,
 };

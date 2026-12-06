@@ -25,6 +25,12 @@ const INSTALL_TARGETS = Object.freeze([
     actionLabel: 'OpenClaw',
     homeDir: '.openclaw',
   },
+  {
+    name: 'opencode',
+    label: 'OpenCode',
+    actionLabel: 'OpenCode',
+    homeDir: '.config/opencode',
+  },
 ]);
 
 const MANAGED_ROOTS = Object.freeze({
@@ -33,6 +39,7 @@ const MANAGED_ROOTS = Object.freeze({
   agents: '.agents',
   gemini: '.gemini',
   openclaw: '.openclaw',
+  opencode: '.config/opencode',
 });
 
 function listInstallTargets() {

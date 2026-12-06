@@ -80,7 +80,7 @@ abyss attach claude                               # code-graph hooks (idempotent
 npx code-abyss doctor                             # health + migration hints
 ```
 
-Swap `-t claude` for `codex` / `gemini` / `openclaw`. For openclaw/pi/hermes (whose hook surface abyss CLI does not own), use `npx code-abyss -t openclaw --with-hooks` to spawn the bundled `install-hooks.sh`. Or as a Claude Code plugin:
+Swap `-t claude` for `codex` / `gemini` / `openclaw` / `opencode`. For openclaw/pi/hermes (whose hook surface abyss CLI does not own), use `npx code-abyss -t openclaw --with-hooks` to spawn the bundled `install-hooks.sh`. Or as a Claude Code plugin:
 
 ```bash
 claude plugin install code-abyss
